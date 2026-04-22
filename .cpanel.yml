@@ -1,0 +1,114 @@
+# cPanel Deployment Configuration for Zambezi Diamond Group Portal
+# This file configures automatic deployment on HostGator cPanel
+
+deployment:
+  # Application type and PHP version
+  type: "php"
+  php_version: "7.4"  # Match your minimum requirement
+  
+  # Document root (where files will be deployed)
+  document_root: "public_html/portal"
+  
+  # Environment setup
+  environment:
+    APP_ENV: "production"
+    
+  # Database configuration (cPanel will handle actual creation)
+  database:
+    name: "zdgportal"
+    charset: "utf8mb4"
+    collation: "utf8mb4_unicode_ci"
+    
+  # Required PHP extensions
+  php_extensions:
+    - "mysqli"
+    - "curl"
+    - "json"
+    - "mbstring"
+    - "openssl"
+    - "session"
+    - "filter"
+    
+  # File permissions
+  permissions:
+    directories: 755
+    files: 644
+    env_file: 600  # .env file should be restricted
+    
+  # Deployment steps
+  steps:
+    - name: "Create database"
+      action: "create_database"
+      database: "${database.name}"
+      
+    - name: "Create database user"
+      action: "create_user"
+      username: "portal_user"
+      # Password will be generated securely by cPanel
+      
+    - name: "Grant privileges"
+      action: "grant_privileges"
+      database: "${database.name}"
+      user: "portal_user"
+      privileges: "ALL"
+      
+    - name: "Import database schema"
+      action: "import_sql"
+      file: "database/setup.sql"
+      
+    - name: "Set up environment file"
+      action: "create_env"
+      template: ".env.example"
+      target: ".env"
+      
+    - name: "Configure SSL"
+      action: "enable_ssl"
+      domain: "portal.zambezidiamond.co.zm"
+      
+    - name: "Set up subdomain"
+      action: "create_subdomain"
+      subdomain: "portal"
+      domain: "zambezidiamond.co.zm"
+      document_root: "${document_root}"
+
+  # Security configurations
+  security:
+    # Block sensitive files from web access
+    blocked_files:
+      - ".env"
+      - ".env.example"
+      - "config/"
+      - "database/"
+      - "*.log"
+      
+    # Enable security headers
+    headers:
+      X-Frame-Options: "DENY"
+      X-Content-Type-Options: "nosniff"
+      X-XSS-Protection: "1; mode=block"
+      Referrer-Policy: "strict-origin-when-cross-origin"
+      
+  # Performance optimizations
+  performance:
+    # Enable gzip compression
+    gzip: true
+    
+    # Set up caching headers
+    cache_control:
+      static_files: "1 year"
+      php_files: "no-cache"
+      
+    # Enable OPcache for PHP performance
+    opcache: true
+    
+  # Backup configuration
+  backup:
+    enabled: true
+    frequency: "daily"
+    retention: "7 days"
+    
+  # Monitoring and logging
+  monitoring:
+    error_log: true
+    access_log: true
+    log_rotation: "weekly"
