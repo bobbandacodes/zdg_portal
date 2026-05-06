@@ -20,7 +20,28 @@ CREATE TABLE IF NOT EXISTS companies (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- Seed data
+-- Portal links table (landing page cards — managed via admin panel)
+CREATE TABLE IF NOT EXISTS portal_links (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    icon       VARCHAR(20)  NOT NULL DEFAULT '🔗',
+    name       VARCHAR(100) NOT NULL,
+    url        VARCHAR(500) NOT NULL,
+    sort_order INT          DEFAULT 0,
+    is_active  TINYINT(1)   DEFAULT 1,
+    created_at TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP    DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- Seed a few starter links
+INSERT INTO portal_links (icon, name, url, sort_order) VALUES
+('📅', 'Leave Management',  '/leave/',         1),
+('👥', 'Staff Directory',   '/directory/',     2),
+('📄', 'Documents',         '/documents/',     3),
+('📊', 'Reports',           '/reports/',       4),
+('📢', 'Announcements',     '/announcements/', 5),
+('🏷️', 'Asset Register',    '/asset-register/', 6);
+
+-- Companies seed data
 INSERT INTO companies (name, slug, tagline, description, website, email, sort_order) VALUES
 ('Zambezi Diamond Group', 'zambezi-diamond-group', 'Leading Zambia Forward', 'Zambezi Diamond Group (ZDG) is the parent conglomerate uniting a portfolio of dynamic companies across construction, technology, sustainable investment, and business services — driving Zambia''s growth.', '#', 'info@zambezidiamond.co.zm', 1),
 ('ZD Limited', 'zd-limited', 'Excellence in Every Venture', 'ZD Limited is a flagship company under the Zambezi Diamond Group, delivering quality services and innovative solutions across multiple sectors.', '#', 'info@zdlimited.co.zm', 2),

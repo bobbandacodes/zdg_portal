@@ -1,10 +1,36 @@
+<?php
+// Card accent colours (cycled by id so each card gets a distinct colour)
+$palette = ['#1D3461','#FF0000','#2563EB','#7C3AED','#0891B2','#059669','#D97706','#DC2626'];
+$colorOf = fn(int $id): string => $palette[$id % count($palette)];
+
+// Load cards from database; fall back to an empty array if DB is unavailable
+$cards = [];
+try {
+    require_once __DIR__ . '/config/database.php';
+    $pdo   = getDBConnection();
+    $rows  = $pdo->query(
+        "SELECT id, icon, name, url FROM portal_links WHERE is_active = 1 ORDER BY sort_order ASC, id ASC"
+    )->fetchAll();
+    foreach ($rows as $row) {
+        $cards[] = [
+            'icon'  => $row['icon'],
+            'title' => $row['name'],
+            'url'   => $row['url'],
+            'color' => $colorOf((int) $row['id']),
+        ];
+    }
+} catch (Throwable $e) {
+    error_log('Portal links DB error: ' . $e->getMessage());
+    // Cards stay empty — page still renders cleanly
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Zambezi Diamond Group | Portal</title>
-    <meta name="description" content="Zambezi Diamond Group of Companies – Your gateway to ZD Limited, ZDC Limited, IBS Limited and Blu Reef Limited.">
+    <title>ZDG Portal | Zambezi Diamond Group</title>
+    <meta name="description" content="Internal portal for the Zambezi Diamond Group of Companies.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -12,18 +38,29 @@
 </head>
 <body>
 
+    <!-- ========== LOADER ========== -->
+    <div id="zdg-loader" aria-hidden="true">
+        <div class="loader-inner">
+            <div class="loader-logo-card">
+                <img src="assets/images/ZDG.png" alt="Zambezi Diamond Group">
+            </div>
+            <p class="loader-name">Zambezi Diamond Group</p>
+            <div class="loader-bar">
+                <div class="loader-fill"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- ========== NAVBAR ========== -->
     <nav class="navbar">
         <div class="container">
-            <a href="#" class="navbar-brand">
-                <div class="logo-icon">ZDG</div>
+            <a href="index.php" class="navbar-brand">
+                <img src="assets/images/ZDG.png" alt="Zambezi Diamond Group" class="navbar-logo-img">
                 <span>Zambezi Diamond</span>
             </a>
             <ul class="nav-links">
-                <li><a href="#hero" class="active">Home</a></li>
-                <li><a href="#companies">Companies</a></li>
-                <li><a href="#about">About</a></li>
-                <li><a href="#contact">Contact</a></li>
+                <li><a href="index.php" class="active">Home</a></li>
+                <li><a href="companies.php">Companies</a></li>
             </ul>
             <button class="nav-toggle" aria-label="Toggle navigation">
                 <span></span><span></span><span></span>
@@ -31,208 +68,50 @@
         </div>
     </nav>
 
-    <!-- ========== HERO ========== -->
-    <section class="hero" id="hero">
+    <!-- ========== PORTAL HEADER ========== -->
+    <header class="portal-header">
         <div class="container">
-            <div class="hero-content">
-                <div class="hero-badge">
-                    <span class="dot"></span>
-                    Welcome to the Group Portal
+            <div class="portal-header-inner">
+                <div class="portal-header-logo">
+                    <img src="assets/images/ZDG.png" alt="Zambezi Diamond Group">
                 </div>
-                <h1>Powering Zambia's <span>Future</span> Together</h1>
-                <p>The Zambezi Diamond Group of Companies brings together industry leaders across construction, technology, sustainable investment, and business services — driving growth and innovation in Zambia and beyond.</p>
-                <div class="hero-buttons">
-                    <a href="#companies" class="btn btn-primary">Our Companies</a>
-                    <a href="#contact" class="btn btn-outline">Get in Touch</a>
-                </div>
-            </div>
-            <div class="hero-visual">
-                <div class="hero-graphic">
-                    <div class="circle-outer">
-                        <div class="node">ZDG</div>
-                        <div class="node">ZD<br>Limited</div>
-                        <div class="node">ZDC<br>Limited</div>
-                        <div class="node">IBS<br>Limited</div>
-                        <div class="node">Blu Reef<br>Limited</div>
-                    </div>
-                    <div class="circle-inner"></div>
-                    <div class="center-logo">ZDG</div>
-                </div>
+                <div class="portal-domain-badge">portal.zambezidiamond.co.zm</div>
+                <h1>Welcome to the <span>ZDG Portal</span></h1>
+                <p>Your central hub for Zambezi Diamond Group tools, resources, and information.</p>
             </div>
         </div>
-    </section>
+    </header>
 
-    <!-- ========== COMPANIES ========== -->
-    <section class="companies" id="companies">
+    <!-- ========== PORTAL CARDS ========== -->
+    <section class="portal-cards-section">
         <div class="container">
-            <div class="section-title fade-up">
-                <h2>Our Companies</h2>
-                <p>Five dynamic companies united under one vision — excellence, innovation, and sustainable growth.</p>
-                <div class="accent-line"></div>
-            </div>
-            <div class="companies-grid" id="companiesGrid">
-                <!-- Loaded via JS from API / fallback -->
-                <div class="skeleton"></div>
-                <div class="skeleton"></div>
-                <div class="skeleton"></div>
-                <div class="skeleton"></div>
-                <div class="skeleton"></div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ========== ABOUT ========== -->
-    <section class="about" id="about">
-        <div class="container">
-            <div class="about-grid">
-                <div class="about-visual fade-up">
-                    <div class="stats-box">
-                        <div class="stat-item">
-                            <div class="stat-number">4</div>
-                            <div class="stat-label">Group Companies</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-number">10+</div>
-                            <div class="stat-label">Years Experience</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-number">200+</div>
-                            <div class="stat-label">Team Members</div>
-                        </div>
-                        <div class="stat-item">
-                            <div class="stat-number">50+</div>
-                            <div class="stat-label">Projects Delivered</div>
-                        </div>
+            <div class="portal-grid">
+                <?php foreach ($cards as $index => $card): ?>
+                <a href="<?= htmlspecialchars($card['url']) ?>" target="_blank" rel="noopener noreferrer" class="portal-card fade-up" style="--card-color: <?= htmlspecialchars($card['color']) ?>; transition-delay: <?= $index * 0.07 ?>s">
+                    <div class="portal-card-icon" style="background: <?= htmlspecialchars($card['color']) ?>">
+                        <?= htmlspecialchars($card['icon']) ?>
                     </div>
-                </div>
-                <div class="about-content fade-up">
-                    <h2>Building a Legacy of <span>Excellence</span></h2>
-                    <p>The Zambezi Diamond Group is a proudly Zambian conglomerate with interests spanning construction, technology, sustainable resources, and integrated business services.</p>
-                    <p>Our mission is to create lasting value for our stakeholders, empower communities, and drive economic progress through our diverse portfolio of companies.</p>
-                    <ul class="values-list">
-                        <li><span class="check">&#10003;</span> Integrity &amp; Transparency</li>
-                        <li><span class="check">&#10003;</span> Innovation &amp; Excellence</li>
-                        <li><span class="check">&#10003;</span> Community Empowerment</li>
-                        <li><span class="check">&#10003;</span> Sustainable Development</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ========== CONTACT ========== -->
-    <section class="contact" id="contact">
-        <div class="container">
-            <div class="section-title fade-up">
-                <h2>Contact Us</h2>
-                <p>Have a question or want to work with us? We'd love to hear from you.</p>
-                <div class="accent-line"></div>
-            </div>
-            <div class="contact-wrapper fade-up">
-                <div class="contact-info">
-                    <h3>Let's Connect</h3>
-                    <p>Reach out to the Zambezi Diamond Group head office. Our team is ready to assist you with any enquiries.</p>
-                    <div class="contact-detail">
-                        <div class="icon-circle">&#9993;</div>
-                        <div class="detail-text">
-                            <div class="label">Email</div>
-                            <div class="value">info@zambezidiamond.co.zm</div>
-                        </div>
+                    <div class="portal-card-body">
+                        <h3><?= htmlspecialchars($card['title']) ?></h3>
                     </div>
-                    <div class="contact-detail">
-                        <div class="icon-circle">&#9742;</div>
-                        <div class="detail-text">
-                            <div class="label">Phone</div>
-                            <div class="value">+260 211 000 000</div>
-                        </div>
+                    <div class="portal-card-footer">
+                        <span class="card-open-link">Open <span class="arrow">&rarr;</span></span>
                     </div>
-                    <div class="contact-detail">
-                        <div class="icon-circle">&#9873;</div>
-                        <div class="detail-text">
-                            <div class="label">Address</div>
-                            <div class="value">Lusaka, Zambia</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="contact-form-wrap">
-                    <h3>Send a Message</h3>
-                    <form id="contactForm">
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="name">Full Name</label>
-                                <input type="text" id="name" name="name" placeholder="John Mwanza" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="email">Email Address</label>
-                                <input type="email" id="email" name="email" placeholder="john@example.com" required>
-                            </div>
-                        </div>
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="company">Company / Organisation</label>
-                                <input type="text" id="company" name="company" placeholder="Your company">
-                            </div>
-                            <div class="form-group">
-                                <label for="subject">Subject</label>
-                                <input type="text" id="subject" name="subject" placeholder="How can we help?">
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label for="message">Message</label>
-                            <textarea id="message" name="message" placeholder="Write your message here..." required></textarea>
-                        </div>
-                        <button type="submit" class="btn btn-primary">Send Message</button>
-                        <div id="formMessage" class="form-message"></div>
-                    </form>
-                </div>
+                </a>
+                <?php endforeach; ?>
+                <?php if (empty($cards)): ?>
+                <p style="color:#6B7280;grid-column:1/-1;text-align:center;padding:48px 0;font-size:1rem">
+                    No portal links configured yet.&nbsp;
+                    <a href="admin/" style="color:#1D3461;font-weight:600">Add some in the admin panel &rarr;</a>
+                </p>
+                <?php endif; ?>
             </div>
         </div>
     </section>
 
     <!-- ========== FOOTER ========== -->
-    <footer class="footer">
-        <div class="container">
-            <div class="footer-grid">
-                <div class="footer-brand">
-                    <a href="#" class="navbar-brand" style="color:#fff;">
-                        <div class="logo-icon">ZDG</div>
-                        <span>Zambezi Diamond Group</span>
-                    </a>
-                    <p>A proudly Zambian conglomerate committed to excellence, innovation, and sustainable growth across diverse industries.</p>
-                </div>
-                <div>
-                    <h4>Companies</h4>
-                    <ul class="footer-links">
-                        <li><a href="#">Zambezi Diamond Group</a></li>
-                        <li><a href="#">ZD Limited</a></li>
-                        <li><a href="#">ZDC Limited</a></li>
-                        <li><a href="#">IBS Limited</a></li>
-                        <li><a href="#">Blu Reef Limited</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h4>Quick Links</h4>
-                    <ul class="footer-links">
-                        <li><a href="#hero">Home</a></li>
-                        <li><a href="#companies">Companies</a></li>
-                        <li><a href="#about">About Us</a></li>
-                        <li><a href="#contact">Contact</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h4>Contact</h4>
-                    <ul class="footer-links">
-                        <li><a href="mailto:info@zambezidiamond.co.zm">info@zambezidiamond.co.zm</a></li>
-                        <li><a href="tel:+260211000000">+260 211 000 000</a></li>
-                        <li><a>Lusaka, Zambia</a></li>
-                    </ul>
-                </div>
-            </div>
-            <div class="footer-bottom">
-                <span>&copy; <?php echo date('Y'); ?> Zambezi Diamond Group. All rights reserved.</span>
-                <span>portal.zambezidiamond.co.zm</span>
-            </div>
-        </div>
+    <footer class="site-footer">
+        <p>&copy; <?php echo date('Y'); ?> Zambezi Diamond Group. All rights reserved.</p>
     </footer>
 
     <script src="assets/js/app.js"></script>

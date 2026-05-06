@@ -3,31 +3,73 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+    initLoader();
     initNavbar();
-    loadCompanies();
     initScrollAnimations();
     initContactForm();
+    initPageExitTransitions();
 });
 
-/* ---------- Navbar ---------- */
+/* ============================================================
+   LOADER
+   Minimum display: 2.6s (matches progress bar fill + small buffer)
+   Dismisses once both the timer AND the window.load event fire.
+   ============================================================ */
+function initLoader() {
+    const loader = document.getElementById('zdg-loader');
+    if (!loader) return;
+
+    const MIN_MS  = 2600;
+    const started = Date.now();
+    let   windowLoaded = false;
+    let   timerDone    = false;
+
+    function tryDismiss() {
+        if (!windowLoaded || !timerDone) return;
+
+        loader.classList.add('loader-out');
+        document.body.classList.add('page-ready');
+
+        // Re-run scroll observer so in-viewport cards animate in
+        setTimeout(initScrollAnimations, 100);
+
+        loader.addEventListener('transitionend', () => loader.remove(), { once: true });
+    }
+
+    // Honour the minimum display time
+    const elapsed   = Date.now() - started;
+    const remaining = Math.max(0, MIN_MS - elapsed);
+    setTimeout(() => { timerDone = true; tryDismiss(); }, remaining);
+
+    // Also wait for all assets (images) to finish loading
+    if (document.readyState === 'complete') {
+        windowLoaded = true;
+        tryDismiss();
+    } else {
+        window.addEventListener('load', () => { windowLoaded = true; tryDismiss(); }, { once: true });
+    }
+}
+
+/* ============================================================
+   NAVBAR
+   ============================================================ */
 function initNavbar() {
     const navbar = document.querySelector('.navbar');
     const toggle = document.querySelector('.nav-toggle');
     const links  = document.querySelector('.nav-links');
 
-    // Scroll effect
+    if (!navbar) return;
+
     window.addEventListener('scroll', () => {
         navbar.classList.toggle('scrolled', window.scrollY > 20);
-    });
+    }, { passive: true });
 
-    // Mobile toggle
     if (toggle && links) {
         toggle.addEventListener('click', () => {
             links.classList.toggle('open');
             toggle.classList.toggle('active');
         });
 
-        // Close on link click
         links.querySelectorAll('a').forEach(a => {
             a.addEventListener('click', () => {
                 links.classList.remove('open');
@@ -36,99 +78,22 @@ function initNavbar() {
         });
     }
 
-    // Active link highlight on scroll
+    // Active link on scroll
     const sections = document.querySelectorAll('section[id]');
     window.addEventListener('scroll', () => {
         let current = '';
-        sections.forEach(section => {
-            const top = section.offsetTop - 100;
-            if (window.scrollY >= top) {
-                current = section.getAttribute('id');
-            }
+        sections.forEach(s => {
+            if (window.scrollY >= s.offsetTop - 120) current = s.id;
         });
         document.querySelectorAll('.nav-links a').forEach(a => {
-            a.classList.remove('active');
-            if (a.getAttribute('href') === '#' + current) {
-                a.classList.add('active');
-            }
+            a.classList.toggle('active', a.getAttribute('href') === '#' + current);
         });
-    });
+    }, { passive: true });
 }
 
-/* ---------- Load Companies from API ---------- */
-async function loadCompanies() {
-    const grid = document.getElementById('companiesGrid');
-    if (!grid) return;
-
-    try {
-        const res  = await fetch('api/companies.php');
-        const json = await res.json();
-
-        if (json.success && json.data.length) {
-            renderCompanies(grid, json.data);
-        } else {
-            renderFallbackCompanies(grid);
-        }
-    } catch (err) {
-        console.warn('API unavailable, using fallback data:', err.message);
-        renderFallbackCompanies(grid);
-    }
-}
-
-function renderCompanies(grid, companies) {
-    const iconLabels = ['ZDG', 'ZD', 'ZDC', 'IBS', 'BR'];
-    grid.innerHTML = '';
-
-    companies.forEach((company, index) => {
-        const card = document.createElement('div');
-        card.className = 'company-card fade-up';
-        card.style.transitionDelay = `${index * 0.1}s`;
-        card.innerHTML = `
-            <div class="card-icon">${iconLabels[index] || company.name.charAt(0)}</div>
-            <h3>${escapeHtml(company.name)}</h3>
-            <p class="tagline">${escapeHtml(company.tagline || '')}</p>
-            <p class="desc">${escapeHtml(company.description || '')}</p>
-            <a href="${escapeHtml(company.website || '#')}" class="card-link">
-                Learn More <span class="arrow">&rarr;</span>
-            </a>
-        `;
-        grid.appendChild(card);
-    });
-
-    // Re-trigger scroll animations for new elements
-    initScrollAnimations();
-}
-
-function renderFallbackCompanies(grid) {
-    const fallback = [
-        { name: 'Zambezi Diamond Group', icon: 'ZDG', tagline: 'Leading Zambia Forward',        description: 'Zambezi Diamond Group (ZDG) is the parent conglomerate uniting a portfolio of dynamic companies across construction, technology, sustainable investment, and business services — driving Zambia\'s growth.' },
-        { name: 'ZD Limited',       icon: 'ZD',  tagline: 'Excellence in Every Venture',     description: 'ZD Limited is a flagship company under the Zambezi Diamond Group, delivering quality services and innovative solutions across multiple sectors.' },
-        { name: 'ZDC Limited',      icon: 'ZDC', tagline: 'Building Tomorrow Today',         description: 'ZDC Limited specialises in construction, infrastructure development, and engineering solutions that drive Zambia\'s growth and modernisation.' },
-        { name: 'IBS Limited',      icon: 'IBS', tagline: 'Intelligent Business Solutions',   description: 'IBS Limited provides cutting-edge technology, consulting, and business process solutions to enterprises seeking digital transformation.' },
-        { name: 'Blu Reef Limited', icon: 'BR',  tagline: 'Sustainable Futures',              description: 'Blu Reef Limited focuses on sustainable investments, environmental services, and resource management for a greener Zambia.' }
-    ];
-
-    grid.innerHTML = '';
-    fallback.forEach((c, i) => {
-        const card = document.createElement('div');
-        card.className = 'company-card fade-up';
-        card.style.transitionDelay = `${i * 0.1}s`;
-        card.innerHTML = `
-            <div class="card-icon">${c.icon}</div>
-            <h3>${c.name}</h3>
-            <p class="tagline">${c.tagline}</p>
-            <p class="desc">${c.description}</p>
-            <a href="#" class="card-link">
-                Learn More <span class="arrow">&rarr;</span>
-            </a>
-        `;
-        grid.appendChild(card);
-    });
-
-    initScrollAnimations();
-}
-
-/* ---------- Scroll Animations ---------- */
+/* ============================================================
+   SCROLL ANIMATIONS (IntersectionObserver)
+   ============================================================ */
 function initScrollAnimations() {
     const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
@@ -137,36 +102,55 @@ function initScrollAnimations() {
                 observer.unobserve(entry.target);
             }
         });
-    }, { threshold: 0.15 });
+    }, { threshold: 0.12 });
 
-    document.querySelectorAll('.fade-up').forEach(el => {
-        if (!el.classList.contains('visible')) {
-            observer.observe(el);
-        }
+    document.querySelectorAll('.fade-up:not(.visible)').forEach(el => observer.observe(el));
+}
+
+/* ============================================================
+   PAGE EXIT TRANSITIONS
+   Fade out on internal navigation (not anchors / mailto / tel)
+   ============================================================ */
+function initPageExitTransitions() {
+    document.addEventListener('click', e => {
+        const a = e.target.closest('a[href]');
+        if (!a) return;
+
+        const href = a.getAttribute('href');
+        if (
+            !href ||
+            href.startsWith('#') ||
+            href.startsWith('mailto:') ||
+            href.startsWith('tel:') ||
+            href.startsWith('javascript:') ||
+            a.target === '_blank' ||
+            e.metaKey || e.ctrlKey || e.shiftKey
+        ) return;
+
+        e.preventDefault();
+        document.body.classList.add('page-exit');
+        setTimeout(() => { window.location.href = href; }, 260);
     });
 }
 
-/* ---------- Contact Form ---------- */
+/* ============================================================
+   CONTACT FORM
+   ============================================================ */
 function initContactForm() {
     const form = document.getElementById('contactForm');
     if (!form) return;
 
-    form.addEventListener('submit', async (e) => {
+    form.addEventListener('submit', async e => {
         e.preventDefault();
-        const btn = form.querySelector('button[type="submit"]');
+        const btn  = form.querySelector('button[type="submit"]');
         const msgEl = document.getElementById('formMessage');
-        const originalText = btn.textContent;
+        const orig  = btn.textContent;
 
-        btn.textContent = 'Sending...';
-        btn.disabled = true;
-
-        const data = new FormData(form);
+        btn.textContent = 'Sending…';
+        btn.disabled    = true;
 
         try {
-            const res  = await fetch('api/contact.php', {
-                method: 'POST',
-                body: data
-            });
+            const res  = await fetch('api/contact.php', { method: 'POST', body: new FormData(form) });
             const json = await res.json();
 
             if (json.success) {
@@ -175,26 +159,28 @@ function initContactForm() {
             } else {
                 showFormMessage(msgEl, 'error', json.message || 'Something went wrong. Please try again.');
             }
-        } catch (err) {
+        } catch {
             showFormMessage(msgEl, 'error', 'Unable to send message. Please try again later.');
         }
 
-        btn.textContent = originalText;
-        btn.disabled = false;
+        btn.textContent = orig;
+        btn.disabled    = false;
     });
 }
 
 function showFormMessage(el, type, msg) {
     if (!el) return;
-    el.className = 'form-message ' + type;
-    el.textContent = msg;
+    el.className    = 'form-message ' + type;
+    el.textContent  = msg;
     el.style.display = 'block';
     setTimeout(() => { el.style.display = 'none'; }, 6000);
 }
 
-/* ---------- Helpers ---------- */
+/* ============================================================
+   HELPERS
+   ============================================================ */
 function escapeHtml(str) {
-    const div = document.createElement('div');
-    div.appendChild(document.createTextNode(str));
-    return div.innerHTML;
+    const d = document.createElement('div');
+    d.appendChild(document.createTextNode(str));
+    return d.innerHTML;
 }
